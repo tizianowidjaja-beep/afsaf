@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drive-Thru Simulator - Game Kerja Nyata Miris</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #f0f4f8; color: #334155; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 10px; position: relative; }
+        
+        /* Frame HP */
+        .phone { width: 100%; max-width: 380px; height: 680px; border: 12px solid #cbd5e1; border-radius: 40px; background: #ffffff; color: #1e293b; display: flex; flex-direction: column; overflow: hidden; position: relative; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .notch { width: 120px; height: 20px; background: #cbd5e1; position: absolute; top: 0; left: 50%; transform: translateX(-50%); border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; z-index: 10; }
+        
+        /* Header Aplikasi - Biru Muda Cerah */
+        .header { background: #38bdf8; color: white; padding: 25px 15px 15px 15px; text-align: center; font-weight: bold; font-size: 20px; letter-spacing: 0.5px; }
+        
+        /* Status Bar */
+        .stats-bar { display: flex; justify-content: space-between; background: #f0fdf4; padding: 12px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #e2e8f0; position: relative; }
+        .stat-box { background: white; padding: 5px 12px; border-radius: 20px; border: 1px solid #e2e8f0; position: relative; }
+        .danger { color: #ef4444; }
+        
+        /* Animasi Uang Floating */
+        @keyframes floatUp {
+            0% { opacity: 0; transform: translateY(0); }
+            30% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(-30px); }
+        }
+        .money-animation { position: absolute; top: -5px; right: 10px; color: #16a34a; font-weight: bold; font-size: 14px; animation: floatUp 1.5s ease-out forwards; pointer-events: none; z-index: 50; }
+        .money-loss { color: #ef4444; }
+
+        /* Konten Utama */
+        .content { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; justify-content: space-between; background: #f8fafc; }
+        .job-card { background: white; border-radius: 16px; padding: 20px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); text-align: center; margin-bottom: 15px; }
+        .company { font-size: 11px; color: #0284c7; text-transform: uppercase; font-weight: bold; margin-bottom: 5px; letter-spacing: 0.5px; }
+        .title { font-size: 18px; color: #0f172a; font-weight: 700; margin-bottom: 10px; }
+        .salary { font-size: 15px; color: #16a34a; font-weight: 600; margin-bottom: 10px; }
+        .desc { font-size: 13px; color: #64748b; line-height: 1.5; min-height: 60px; display: flex; align-items: center; justify-content: center; background: #f1f5f9; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+        
+        /* Tombol Aksi */
+        .actions { display: flex; flex-direction: column; gap: 8px; }
+        .btn { width: 100%; border: none; padding: 12px; border-radius: 12px; font-weight: bold; font-size: 13px; cursor: pointer; transition: all 0.2s; text-align: center; }
+        .btn-primary { background: #0ea5e9; color: white; box-shadow: 0 4px 6px rgba(14, 165, 233, 0.2); }
+        .btn-primary:hover { background: #0284c7; }
+        .btn-side { background: #10b981; color: white; box-shadow: 0 4px 6px rgba(16, 185, 129, 0.2); }
+        .btn-side:hover { background: #059669; }
+        .btn-secondary { background: #e2e8f0; color: #64748b; }
+        .btn-secondary:hover { background: #cbd5e1; color: #334155; }
+        
+        /* Modals (Pop-up) */
+        .modal { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 100; justify-content: center; align-items: center; padding: 20px; backdrop-filter: blur(4px); }
+        .modal-content { background: white; color: #1e293b; padding: 25px; border-radius: 24px; text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); width: 100%; border: 1px solid #e2e8f0; }
+        .modal-title { font-size: 20px; font-weight: bold; margin-bottom: 10px; }
+        
+        /* Elemen Game Drive Thru */
+        .food-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .btn-food { background: #f1f5f9; border: 2px solid #cbd5e1; padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 14px; }
+        .btn-food:active { background: #e2e8f0; }
+
+        /* Progress Bar Minigame */
+        .progress-container { background: #e2e8f0; border-radius: 10px; height: 18px; width: 100%; margin: 15px 0; overflow: hidden; }
+        .progress-bar { background: #38bdf8; height: 100%; width: 0%; transition: width 0.1s; }
+        
+        /* Kurir Mini Game */
+        .food-box-container { display: flex; justify-content: center; height: 100px; align-items: center; margin: 20px 0; position: relative; }
+        .food-item { padding: 15px; background: #f1f5f9; border: 2px solid #cbd5e1; border-radius: 12px; font-size: 28px; cursor: pointer; transition: transform 0.1s; user-select: none; position: absolute; }
+        .food-item:active { transform: scale(0.9); }
+        
+        @media (max-height: 700px) { .phone { height: 100vh; border: none; border-radius: 0; } .notch { display: none; } }
+    </style>
+</head>
+<body>
+
+<div class="phone" id="phone-app">
+    <div class="notch"></div>
+    <div class="header">McMager Drive-Thru 🍔</div>
+    
+    <div class="stats-bar">
+        <div class="stat-box">📅 Hari <span id="day" style="color:#0ea5e9;">1</span></div>
+        <div class="stat-box" id="money-box">💰 Rp <span id="money" style="color:#16a34a;">1.000.000</span></div>
+        <div class="stat-box">🤯 Stres <span id="stress" class="danger">0</span>/100</div>
+    </div>
+
+    <div class="content">
+        <div class="job-card">
+            <div class="company" id="customer-id">CUSTOMER #1 / 110</div>
+            <h3 class="title" id="customer-type">Mencari Pembeli...</h3>
+            <div class="salary">Mood: <span id="customer-patience" style="color:#ef4444;">Sabar</span></div>
+            <p class="desc" id="customer-order">"Saya mau pesan..."</p>
+        </div>
+        
+        <div class="actions">
+            <button class="btn btn-primary" onclick="bukaJendelaDriveThru()">Layani Jendela Drive-Thru</button>
+            <button class="btn btn-side" onclick="mulaiMinigameKurir()">Kerja Sampingan: Kurir Makanan 🛵</button>
+            <button class="btn btn-secondary" onclick="skipDay()">Lewati Hari & Istirahat (-Rp50rb)</button>
+        </div>
+    </div>
+    
+    <!-- Pop-up Jendela Kerja Drive-Thru -->
+    <div id="game-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="modal-title" style="color: #0ea5e9;">🍔 JENDELA DRIVE-THRU</h3>
+            <p id="game-instruction" style="font-size: 13px; margin-bottom: 5px; font-weight: bold; color:#1e293b;"></p>
+            <div style="font-size: 16px; font-weight: bold; color: #ef4444;">⏱️ Batas Sabar: <span id="game-timer">5</span>s</div>
+            
+            <!-- Tombol Racik Makanan -->
+            <div class="food-grid">
+                <button class="btn-food" onclick="racikMakanan('🍔 Burger')">🍔 Burger</button>
+                <button class="btn-food" onclick="racikMakanan('🍟 Kentang')">🍟 Kentang</button>
+                <button class="btn-food" onclick="racikMakanan('🥤 Soda')">🥤 Soda</button>
+                <button class="btn-food" onclick="racikMakanan('🍦 Es Krim')">🍦 Es Krim</button>
+            </div>
+            <p style="font-size: 11px; color:#94a3b8; margin-top: 15px;">Klik menu yang TEPAT sesuai pesanan pembeli!</p>
+        </div>
+    </div>
+
+    <!-- Pop-up Minigame Kurir Makanan -->
+    <div id="kurir-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="modal-title" style="color: #10b981;">🛵 SAMPINGAN: GRAB-O</h3>
+            <p style="font-size: 13px; color:#64748b;">Klik makanan secepatnya untuk nambah penghunian instan!</p>
+            <div style="font-size: 16px; font-weight: bold; margin: 8px 0;">📦 Terantar: <span id="delivery-count" style="color:#10b981;">0</span></div>
+            <div style="font-size: 16px; font-weight: bold; color: #ef4444;">⏱️ Waktu Shift: <span id="kurir-timer">8</span>s</div>
+            
+            <div class="food-box-container">
+                <div class="food-item" id="food-target-btn" onclick="tangkapMakanan()">🍔</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pop-up Pajak -->
+    <div id="tax-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="modal-title" style="color:#ef4444;">🚨 PAJAK DAHSYAT!</h3>
+            <p style="margin-bottom: 15px; font-size: 14px; color:#64748b;">Sudah hari ke-<span id="tax-day">3</span>. Pemerintah mendeteksi uangmu. Kamu dipotong pajak sebesar 47%!</p>
+            <h2 style="color: #ef4444; margin-bottom: 20px;">-Rp <span id="tax-amount">0</span></h2>
+            <button class="btn btn-primary" style="background:#ef4444;" onclick="closeTaxModal()">Bayar dengan Terpaksa</button>
+        </div>
+    </div>
+
+    <!-- Pop-up Game Over -->
+    <div id="gameover-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="modal-title" style="color: white; background: #ef4444; padding: 8px; border-radius: 12px;">💀 AKHIR HIDUP</h3>
+            <div id="gameover-reason" style="margin-bottom: 20px; font-size: 14px; color:#64748b; margin-top: 15px;"></div>
+            <button class="btn btn-primary" onclick="resetGame()">Coba Kerja Lagi</button>
+        </div>
+    </div>
+</div>
+<script>
+// ==========================================
+// SECTION 1: DATABASE CUSTOMER RESEK (110 VARIASI)
+// ==========================================
+const sifatCustomer = ["Resek", "Cerewet", "Pelit", "Sombong", "Gak Sabaran", "Kakean Cangkem", "Emosional", "Kere Lemu", "Banyak Maunya", "Kena Mental"];
+const namaMakanan = ["🍔 Burger", "🍟 Kentang", "🥤 Soda", "🍦 Es Krim"];
+const dialogOrder = [
+    "Saya mau pesen {menu}, tapi jangan pake lama ya mas!",
+    "Beli {menu} satu. Awas ya kalau esnya mencair!",
+    "Anak saya mau {menu}. Cepetan, dia udah nangis teriak-teriak nih!",
+    "Mas, {menu} satu! Kembaliannya harus pas ya, jangan diskon!",
+    "Udah nunggu di drive-thru 10 menit, buruan kasih saya {menu}!",
+    "Pesen {menu}! Gak pake bawang, gak pake wadah, pake tangan aja!",
+    "Heh pelayan, bikinin {menu} paling cepet! Saya mau rapat!",
+    "Saya mau {menu}, tapi harganya bisa dinego gak mas?",
+    "Pesen {menu} satu, tapi bikinin yang estetik buat feeds IG saya.",
+    "Kasih saya {menu}! Gak usah senyum, saya lagi gak mood!"
+];
+
+let day = 1;
+let money = 1000000;
+let stress = 0;
+let customerCount = 1;
+const totalCustomerTarget = 110;
+let customerAktif = {};
+
+// Variabel Kontrol Minigame
+let sisaWaktu = 5;
+let timerInterval = null;
+let jumlahPesanan = 0;
+let sisaWaktuKurir = 8;
+let kurirInterval = null;
+
+function picuAnimasiUang(jumlah, apakahMinus = false) {
+    const moneyBox = document.getElementById('money-box');
+    if (!moneyBox) return;
+    const teksAnimasi = document.createElement('span');
+    teksAnimasi.className = 'money-animation';
+    if (apakahMinus) {
+        teksAnimasi.classList.add('money-loss');
+        teksAnimasi.innerText = `-Rp ${jumlah.toLocaleString('id-ID')}`;
+    } else {
+        teksAnimasi.innerText = `+Rp ${jumlah.toLocaleString('id-ID')}`;
+    }
+    moneyBox.appendChild(teksAnimasi);
+    setTimeout(() => { teksAnimasi.remove(); }, 1500);
+}
+
+function updateStats() {
+    document.getElementById('day').innerText = day;
+    document.getElementById('money').innerText = money.toLocaleString('id-ID');
+    document.getElementById('stress').innerText = stress;
+    
+    if (money <= 0) {
+        showGameOver("Kamu bangkrut! Uangmu habis total buat bayar kosan dan makan seblak karena dipecat kerja.");
+    } else if (stress >= 100) {
+        showGameOver("Kamu kena mental breakdown! Stres mencapai 100% akibat amukan customer resek di drive-thru.");
+    } else if (customerCount > totalCustomerTarget) {
+        showGameOver("🏆 TAMAT! Kamu berhasil melayani 110 customer resek dan bertahan hidup dari kejamnya dunia drive-thru!");
+    }
+}
+
+function generateCustomer() {
+    if (customerCount > totalCustomerTarget) {
+        updateStats();
+        return;
+    }
+    const sifat = sifatCustomer[Math.floor(Math.random() * sifatCustomer.length)];
+    const menu = namaMakanan[Math.floor(Math.random() * namaMakanan.length)];
+    const dialog = dialogOrder[Math.floor(Math.random() * dialogOrder.length)].replace("{menu}", menu);
+    
+    customerAktif = { sifat: sifat, menu: menu, dialog: dialog, gaji: 150000, stresBeban: 15 };
+    
+    document.getElementById('customer-id').innerText = `CUSTOMER #${customerCount} / ${totalCustomerTarget}`;
+    document.getElementById('customer-type').innerText = `Tipe: Pelanggan ${sifat}`;
+    document.getElementById('customer-order').innerText = `"${dialog}"`;
+}
+
+function selesaiSiklusHari() {
+    updateStats();
+    if (money > 0 && stress < 100 && customerCount <= totalCustomerTarget) {
+        checkTax();
+        generateCustomer();
+    }
+}
+
+function skipDay() {
+    if (money <= 0 || stress >= 100) return;
+    money -= 50000;
+    stress -= 15;
+    if (stress < 0) stress = 0;
+    day++;
+    picuAnimasiUang(50000, true);
+    selesaiSiklusHari();
+}
+
+function checkTax() {
+    if (day % 3 === 0) {
+        let potongan = Math.round(money * 0.47);
+        money -= potongan;
+        document.getElementById('tax-day').innerText = day;
+        document.getElementById('tax-amount').innerText = potongan.toLocaleString('id-ID');
+        document.getElementById('tax-modal').style.display = 'flex';
+        picuAnimasiUang(potongan, true);
+    }
+}
+
+function closeTaxModal() {
+    document.getElementById('tax-modal').style.display = 'none';
+    updateStats();
+}
+
+// ==========================================
+// SECTION 2: LOGIKA MINIGAME DRIVE-THRU
+// ==========================================
+function bukaJendelaDriveThru() {
+    if (money <= 0 || stress >= 100) return;
+    sisaWaktu = 5;
+    document.getElementById('game-timer').innerText = sisaWaktu;
+    document.getElementById('game-instruction').innerText = `Pesanan: ${customerAktif.menu}`;
+    document.getElementById('game-modal').style.display = 'flex';
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        sisaWaktu--;
+        document.getElementById('game-timer').innerText = sisaWaktu;
+        if (sisaWaktu <= 0) {
+            clearInterval(timerInterval);
+            gagalRacik();
+        }
+    }, 1000);
+}
+
+function racikMakanan(namaMenuPilihan) {
+    clearInterval(timerInterval);
+    document.getElementById('game-modal').style.display = 'none';
+
+    if (namaMenuPilihan === customerAktif.menu) {
+        money += customerAktif.gaji;
+        stress += customerAktif.stresBeban;
+        customerCount++;
+        day++;
+        picuAnimasiUang(customerAktif.gaji, false);
+        alert(`🎉 Sukses! Customer puas dengan ${namaMenuPilihan}-nya. Gaji Rp ${customerAktif.gaji.toLocaleString('id-ID')} masuk dompet.`);
+    } else {
+        stress += 25;
+        customerCount++;
+        day++;
+        alert(`❌ SALAH MENU! Kamu ngasih ${namaMenuPilihan} padahal dia minta ${customerAktif.menu}. Kamu dimaki-maki (Stres +25).`);
+    }
+    selesaiSiklusHari();
+}
+
+function gagalRacik() {
+    document.getElementById('game-modal').style.display = 'none';
+    stress += 30;
+    customerCount++;
+    day++;
+    alert("❌ WAKTU HABIS! Kamu lelet meracik makanan. Customer melempar koin ke mukamu lalu pergi (Stres +30).");
+    selesaiSiklusHari();
+}
+
+// ==========================================
+// SECTION 3: LOGIKA MINIGAME KURIR
+// ==========================================
+function mulaiMinigameKurir() {
+    if (money <= 0 || stress >= 100) return;
+    jumlahPesanan = 0;
+    sisaWaktuKurir = 8;
+    document.getElementById('delivery-count').innerText = jumlahPesanan;
+    document.getElementById('kurir-timer').innerText = sisaWaktuKurir;
+    document.getElementById('kurir-modal').style.display = 'flex';
+    acakPosisiMakanan();
+
+    clearInterval(kurirInterval);
+    kurirInterval = setInterval(() => {
+        sisaWaktuKurir--;
+        document.getElementById('kurir-timer').innerText = sisaWaktuKurir;
+        if (sisaWaktuKurir <= 0) {
+            clearInterval(kurirInterval);
+            selesaiKerjaKurir();
+        }
+    }, 1000);
+}
+
+function acakPosisiMakanan() {
+    const targetBtn = document.getElementById('food-target-btn');
+    if (!targetBtn) return;
+    targetBtn.innerText = daftarMakanan[Math.floor(Math.random() * daftarMakanan.length)];
+    const xRand = Math.floor(Math.random() * 160) - 80; 
+    const yRand = Math.floor(Math.random() * 30) - 15; 
+    targetBtn.style.transform = `translate(${xRand}px, ${yRand}px)`;
+}
+
+function tangkapMakanan() {
+    jumlahPesanan++;
+    document.getElementById('delivery-count').innerText = jumlahPesanan;
+    acakPosisiMakanan();
+}
+
+function selesaiKerjaKurir() {
+    document.getElementById('kurir-modal').style.display = 'none';
+    const totalGajiKurir = jumlahPesanan * 35000;
+    const totalStresKurir = jumlahPesanan * 3;
+    money += totalGajiKurir;
+    stress += totalStresKurir;
+    day++;
+    if(totalGajiKurir > 0) {
+        picuAnimasiUang(totalGajiKurir, false);
+    }
+    alert(`🛵 Shift Selesai! Mengantar ${jumlahPesanan} makanan. Upah Rp ${totalGajiKurir.toLocaleString('id-ID')} cair, Stres +${totalStresKurir} akibat macet jalanan.`);
+    selesaiSiklusHari();
+}
+
+function showGameOver(text) {
+    document.getElementById('gameover-reason').innerHTML = `
+        <p style="margin-bottom: 15px;">${text}</p>
+        <strong style="display:block; margin-bottom: 15px; color:#1e293b;">Kamu melayani: ${customerCount - 1} / 110 Customer</strong>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+            <button class="btn" style="background:#1d9bf0; color:white; box-shadow:none;" onclick="shareGame('twitter')">🐦 Share ke X (Twitter)</button>
+            <button class="btn" style="background:#25d366; color:white; box-shadow:none;" onclick="shareGame('wa')">💬 Share ke WhatsApp</button>
+        </div>
+    `;
+    document.getElementById('gameover-modal').style.display = 'flex';
+}
+
+function shareGame(platform) {
+    const text = `Gue berhasil melayani ${customerCount - 1} customer resek dari total 110 target di game Simulasi Drive-Thru! Berani coba terima siksaan mental ini? Main di: ${window.location.href}`;
+    let url = platform === 'twitter' 
+        ? `https://twitter.com{encodeURIComponent(text)}`
+        : `https://whatsapp.com{encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+}
+
+function resetGame() {
+    day = 1;
+    money = 1000000;
+    stress = 0;
+    customerCount = 1;
+    document.getElementById('gameover-modal').style.display = 'none';
+    updateStats();
+    generateCustomer();
+}
+
+generateCustomer();
+updateStats();
+</script>
+</body>
+</html>
